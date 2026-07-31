@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steel Link Traders - Management Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        steel: {
+                            50: '#f4f6f8',
+                            100: '#e5e9f0',
+                            500: '#475569',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            accent: '#2563eb'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100 font-sans antialiased transition-colors duration-200">
+
+    <div id="loginSection" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900 bg-opacity-80 backdrop-blur-sm">
+        <div class="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 dark:border-gray-700">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 mb-4">
+                    <i class="fa-solid fa-cubes text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Steel Link Traders</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Owner: Mujtaba Saleem</p>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400"><i class="fa-solid fa-user"></i></span>
+                        <input type="text" id="username" required value="admin" class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="password" required value="admin123" class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div id="loginError" class="text-red-500 text-xs hidden">Invalid credentials. Default: admin / admin123</div>
+                <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md transition duration-200">
+                    Sign In
+                </button>
+            </form>
+            <p class="text-xs text-center text-gray-400 mt-4">Demo Credentials: <b>admin</b> / <b>admin123</b></p>
+        </div>
+    </div>
+
+    <div id="appSection" class="hidden min-h-screen flex flex-col md:flex-row">
+
+        <aside class="w-full md:w-64 bg-slate-900 text-white flex flex-col justify-between shrink-0">
+            <div>
+                <div class="p-5 flex items-center justify-between border-b border-slate-800">
+                    <div class="flex items-center space-x-3">
+                        <i class="fa-solid fa-cubes text-2xl text-blue-500"></i>
+                        <div>
+                            <h1 class="font-bold text-lg leading-tight">Steel Link</h1>
+                            <span class="text-xs text-gray-400">Traders Dashboard</span>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="p-4 space-y-1">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-300 hover:bg-slate-800 hover:text-white active">
+                        <i class="fa-solid fa-chart-line w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button onclick="switchTab('customers')" id="nav-customers" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-300 hover:bg-slate-800 hover:text-white">
+                        <i class="fa-solid fa-users w-5"></i>
+                        <span>Udhar (Credit) Records</span>
+                    </button>
+                    <button onclick="switchTab('transactions')" id="nav-transactions" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-300 hover:bg-slate-800 hover:text-white">
+                        <i class="fa-solid fa-money-bill-transfer w-5"></i>
+                        <span>Cashbook / Transactions</span>
+                    </button>
+                    <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-300 hover:bg-slate-800 hover:text-white">
+                        <i class="fa-solid fa-file-invoice-dollar w-5"></i>
+                        <span>Reports & Export</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center font-bold text-xs">
+                            MS
+                        </div>
+                        <div class="text-xs">
+                            <p class="font-semibold text-white">Mujtaba Saleem</p>
+                            <p class="text-gray-400">Administrator</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleTheme()" class="text-gray-400 hover:text-white p-2 rounded-lg bg-slate-800" title="Toggle Dark/Light Mode">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+                <button onclick="logout()" class="w-full flex items-center justify-center space-x-2 px-4 py-2 rounded-lg bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white text-xs font-semibold transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Sign Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+
+            <section id="tab-dashboard" class="space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Cash Balance</p>
+                                <h3 id="cardCashBalance" class="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">$0</h3>
+                            </div>
+                            <span class="p-2 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                                <i class="fa-solid fa-wallet text-xl"></i>
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-3">Available Liquid Funds</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Udhar (Credit)</p>
+                                <h3 id="cardTotalUdhar" class="text-2xl font-bold mt-1 text-amber-600 dark:text-amber-400">$0</h3>
+                            </div>
+                            <span class="p-2 bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 rounded-xl">
+                                <i class="fa-solid fa-hand-holding-dollar text-xl"></i>
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-3">Receivable from Customers</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Monthly Income</p>
+                                <h3 id="cardMonthlyIncome" class="text-2xl font-bold mt-1 text-blue-600 dark:text-blue-400">$0</h3>
+                            </div>
+                            <span class="p-2 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-xl">
+                                <i class="fa-solid fa-arrow-trend-up text-xl"></i>
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-3">Total Earnings this month</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Monthly Net Profit</p>
+                                <h3 id="cardMonthlyProfit" class="text-2xl font-bold mt-1 text-indigo-600 dark:text-indigo-400">$0</h3>
+                            </div>
+                            <span class="p-2 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-xl">
+                                <i class="fa-solid fa-chart-pie text-xl"></i>
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-3">Income minus Expenses</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <h4 class="text-base font-bold mb-4">Income vs Expenses vs Profit</h4>
+                        <div class="relative h-64">
+                            <canvas id="financialChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <h4 class="text-base font-bold mb-4">Top Udhar Accounts</h4>
+                        <div class="relative h-64">
+                            <canvas id="udharChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-customers" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold">Customer Udhar Records</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Manage clients, balances, and credit histories</p>
+                    </div>
+                    <button onclick="openCustomerModal()" class="inline-flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition text-sm">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Add New Customer</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4 bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <div class="flex-1 relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" id="customerSearch" oninput="renderCustomers()" placeholder="Search by name, phone, or company..." class="w-full pl-10 pr-4 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-sm focus:outline-none">
+                    </div>
+                    <select id="udharFilter" onchange="renderCustomers()" class="py-2 px-4 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-sm focus:outline-none">
+                        <option value="all">All Customers</option>
+                        <option value="due">Has Due Udhar (>0)</option>
+                        <option value="clear">Cleared Balance (0)</option>
+                    </select>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 dark:bg-gray-700/50 text-xs text-gray-500 dark:text-gray-400 uppercase border-b border-gray-200 dark:border-gray-700">
+                                    <th class="p-4">Customer Name</th>
+                                    <th class="p-4">Company</th>
+                                    <th class="p-4">Phone</th>
+                                    <th class="p-4 text-right">Udhar Balance</th>
+                                    <th class="p-4 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerTableBody" class="divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-transactions" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold">Cashbook & Daily Ledger</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Record incoming payments and daily business expenses</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="openTxModal('Income')" class="inline-flex items-center space-x-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium transition text-sm">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Add Income</span>
+                        </button>
+                        <button onclick="openTxModal('Expense')" class="inline-flex items-center space-x-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition text-sm">
+                            <i class="fa-solid fa-minus"></i>
+                            <span>Add Expense</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 dark:bg-gray-700/50 text-xs text-gray-500 dark:text-gray-400 uppercase border-b border-gray-200 dark:border-gray-700">
+                                    <th class="p-4">Date</th>
+                                    <th class="p-4">Type</th>
+                                    <th class="p-4">Category / Desc</th>
+                                    <th class="p-4">Associated Customer</th>
+                                    <th class="p-4 text-right">Amount</th>
+                                    <th class="p-4 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionTableBody" class="divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-reports" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold">Financial Reports</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Filter, summarize, and export financial records</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="exportToExcel()" class="inline-flex items-center space-x-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-medium transition text-sm">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Export Excel</span>
+                        </button>
+                        <button onclick="exportToPDF()" class="inline-flex items-center space-x-2 px-4 py-2 bg-red-700 hover:bg-red-800 text-white rounded-xl font-medium transition text-sm">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <span>Export PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-wrap gap-4 items-center">
+                    <label class="text-sm font-medium">Timeframe:</label>
+                    <select id="reportTimeframe" onchange="generateReport()" class="py-1.5 px-3 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-sm focus:outline-none">
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month" selected>This Month</option>
+                        <option value="all">All Time</option>
+                    </select>
+                </div>
+
+                <div id="reportContainer" class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 space-y-6">
+                    <div class="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 pb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Steel Link Traders</h3>
+                            <p class="text-xs text-gray-500">Owner: Mujtaba Saleem | Management Ledger Report</p>
+                        </div>
+                        <div class="text-right">
+                            <p id="reportGeneratedDate" class="text-xs text-gray-400"></p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800">
+                            <p class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold uppercase">Total Income</p>
+                            <h4 id="reportIncome" class="text-xl font-bold text-emerald-700 dark:text-emerald-300">$0</h4>
+                        </div>
+                        <div class="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800">
+                            <p class="text-xs text-red-600 dark:text-red-400 font-semibold uppercase">Total Expenses</p>
+                            <h4 id="reportExpense" class="text-xl font-bold text-red-700 dark:text-red-300">$0</h4>
+                        </div>
+                        <div class="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
+                            <p class="text-xs text-blue-600 dark:text-blue-400 font-semibold uppercase">Net Profit</p>
+                            <h4 id="reportNetProfit" class="text-xl font-bold text-blue-700 dark:text-blue-300">$0</h4>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-bold text-sm mb-3">Transaction Breakdown</h4>
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                    <th class="p-2">Date</th>
+                                    <th class="p-2">Type</th>
+                                    <th class="p-2">Description</th>
+                                    <th class="p-2 text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody" class="divide-y divide-gray-200 dark:divide-gray-700">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="customerModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="p-5 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                <h3 id="customerModalTitle" class="font-bold text-lg">Add Customer</h3>
+                <button onclick="closeCustomerModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="customerForm" onsubmit="saveCustomer(event)" class="p-5 space-y-4">
+                <input type="hidden" id="customerId">
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Full Name</label>
+                    <input type="text" id="custName" required class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Company / Shop Name</label>
+                    <input type="text" id="custCompany" class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Phone Number</label>
+                    <input type="text" id="custPhone" class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Initial Udhar (Credit) Amount</label>
+                    <input type="number" id="custUdhar" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeCustomerModal()" class="px-4 py-2 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Save Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="txModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="p-5 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                <h3 id="txModalTitle" class="font-bold text-lg">Add Transaction</h3>
+                <button onclick="closeTxModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="txForm" onsubmit="saveTransaction(event)" class="p-5 space-y-4">
+                <input type="hidden" id="txType">
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Amount ($)</label>
+                    <input type="number" id="txAmount" step="0.01" required min="0.01" class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Description / Category</label>
+                    <input type="text" id="txDesc" required placeholder="e.g. Steel Pipe Payment, Transport Expense" class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Link to Udhar Customer (Optional)</label>
+                    <select id="txCustomer" class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                        <option value="">-- None / General Transaction --</option>
+                    </select>
+                    <p class="text-[10px] text-gray-400 mt-1">If "Income" and customer is selected, it reduces their Udhar balance. If "Expense" and linked, it adds to their Udhar.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Date</label>
+                    <input type="date" id="txDate" required class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-sm focus:outline-none">
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeTxModal()" class="px-4 py-2 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">Cancel</button>
+                    <button type="submit" id="txSubmitBtn" class="px-4 py-2 text-sm text-white rounded-lg font-medium">Save Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- STORAGE / STATE MANAGEMENT (MOCK CLOUD STORAGE VIA LOCALSTORAGE) ---
+        const DB_KEY_CUSTOMERS = "stl_customers_v1";
+        const DB_KEY_TRANSACTIONS = "stl_transactions_v1";
+
+        let customers = [];
+        let transactions = [];
+        let financialChartInstance = null;
+        let udharChartInstance = null;
+
+        // Initialize Data
+        function initData() {
+            const savedCustomers = localStorage.getItem(DB_KEY_CUSTOMERS);
+            const savedTransactions = localStorage.getItem(DB_KEY_TRANSACTIONS);
+
+            if (savedCustomers) {
+                customers = JSON.parse(savedCustomers);
+            } else {
+                // Initial Sample Data for Steel Link Traders
+                customers = [
+                    { id: 'c1', name: 'Ali Raza', company: 'Raza Steel Works', phone: '0300-1234567', udhar: 1500 },
+                    { id: 'c2', name: 'Usman Khan', company: 'Khan Builders', phone: '0321-7654321', udhar: 3400 },
+                    { id: 'c3', name: 'Tariq Mahmood', company: 'Mahmood Hardware', phone: '0333-5554433', udhar: 0 }
+                ];
+                saveCustomersToStorage();
+            }
+
+            if (savedTransactions) {
+                transactions = JSON.parse(savedTransactions);
+            } else {
+                // Initial Sample Transactions
+                const today = new Date().toISOString().split('T')[0];
+                transactions = [
+                    { id: 't1', type: 'Income', amount: 5000, desc: 'Steel Beam Sale', customerId: 'c1', date: today },
+                    { id: 't2', type: 'Expense', amount: 1200, desc: 'Transport / Freight Fee', customerId: '', date: today },
+                    { id: 't3', type: 'Income', amount: 3000, desc: 'Partial Udhar Payment', customerId: 'c2', date: today }
+                ];
+                saveTransactionsToStorage();
+            }
+        }
+
+        function saveCustomersToStorage() {
+            localStorage.setItem(DB_KEY_CUSTOMERS, JSON.stringify(customers));
+        }
+
+        function saveTransactionsToStorage() {
+            localStorage.setItem(DB_KEY_TRANSACTIONS, JSON.stringify(transactions));
+        }
+
+        // --- AUTHENTICATION ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+
+            if (u === 'admin' && p === 'admin123') {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('appSection').classList.remove('hidden');
+                document.getElementById('loginError').classList.add('hidden');
+                refreshAllViews();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            document.getElementById('appSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+        }
+
+        // --- THEME SWITCHER (LIGHT / DARK) ---
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-moon';
+            } else {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun';
+            }
+            renderCharts(); // Re-render charts for appropriate colors
+        }
+
+        // --- TABS & NAVIGATION ---
+        function switchTab(tabId) {
+            const tabs = ['dashboard', 'customers', 'transactions', 'reports'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`nav-${t}`).classList.remove('bg-slate-800', 'text-white');
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabId}`).classList.add('bg-slate-800', 'text-white');
+
+            if (tabId === 'reports') generateReport();
+        }
+
+        // --- CORE CALCULATIONS & REFRESH ---
+        function refreshAllViews() {
+            renderCustomers();
+            renderTransactions();
+            updateDashboardMetrics();
+            renderCharts();
+            populateCustomerDropdown();
+        }
+
+        function updateDashboardMetrics() {
+            // Net Cash Balance = Total Income - Total Expenses
+            const totalIncome = transactions.filter(t => t.type === 'Income').reduce((sum, t) => sum + Number(t.amount), 0);
+            const totalExpenses = transactions.filter(t => t.type === 'Expense').reduce((sum, t) => sum + Number(t.amount), 0);
+            const cashBalance = totalIncome - totalExpenses;
+
+            // Total Udhar Outstanding
+            const totalUdhar = customers.reduce((sum, c) => sum + Number(c.udhar), 0);
+
+            // Current Month Stats
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            const monthTransactions = transactions.filter(t => {
+                const d = new Date(t.date);
+                return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+            });
+
+            const monthlyIncome = monthTransactions.filter(t => t.type === 'Income').reduce((sum, t) => sum + Number(t.amount), 0);
+            const monthlyExpenses = monthTransactions.filter(t => t.type === 'Expense').reduce((sum, t) => sum + Number(t.amount), 0);
+            const monthlyProfit = monthlyIncome - monthlyExpenses;
+
+            // Update UI
+            document.getElementById('cardCashBalance').innerText = `$${cashBalance.toLocaleString()}`;
+            document.getElementById('cardTotalUdhar').innerText = `$${totalUdhar.toLocaleString()}`;
+            document.getElementById('cardMonthlyIncome').innerText = `$${monthlyIncome.toLocaleString()}`;
+            document.getElementById('cardMonthlyProfit').innerText = `$${monthlyProfit.toLocaleString()}`;
+        }
+
+        // --- CUSTOMER MANAGEMENT ---
+        function renderCustomers() {
+            const tbody = document.getElementById('customerTableBody');
+            const search = document.getElementById('customerSearch').value.toLowerCase();
+            const filter = document.getElementById('udharFilter').value;
+
+            tbody.innerHTML = '';
+
+            const filtered = customers.filter(c => {
+                const matchesSearch = c.name.toLowerCase().includes(search) || 
+                                      c.company.toLowerCase().includes(search) || 
+                                      c.phone.includes(search);
+                if (filter === 'due') return matchesSearch && c.udhar > 0;
+                if (filter === 'clear') return matchesSearch && c.udhar <= 0;
+                return matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">No customer records found.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50 dark:hover:bg-gray-700/30';
+                tr.innerHTML = `
+                    <td class="p-4 font-semibold">${c.name}</td>
+                    <td class="p-4 text-gray-500 dark:text-gray-400">${c.company || '-'}</td>
+                    <td class="p-4 text-gray-500 dark:text-gray-400">${c.phone || '-'}</td>
+                    <td class="p-4 text-right font-bold ${c.udhar > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                        $${Number(c.udhar).toLocaleString()}
+                    </td>
+                    <td class="p-4 text-center space-x-2">
+                        <button onclick="editCustomer('${c.id}')" class="text-blue-600 hover:text-blue-800 p-1" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteCustomer('${c.id}')" class="text-red-600 hover:text-red-800 p-1" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openCustomerModal(id = null) {
+            document.getElementById('customerForm').reset();
+            document.getElementById('customerId').value = '';
+            document.getElementById('customerModalTitle').innerText = 'Add Customer';
+
+            if (id) {
+                const c = customers.find(item => item.id === id);
+                if (c) {
+                    document.getElementById('customerId').value = c.id;
+                    document.getElementById('custName').value = c.name;
+                    document.getElementById('custCompany').value = c.company;
+                    document.getElementById('custPhone').value = c.phone;
+                    document.getElementById('custUdhar').value = c.udhar;
+                    document.getElementById('customerModalTitle').innerText = 'Edit Customer';
+                }
+            }
+            document.getElementById('customerModal').classList.remove('hidden');
+        }
+
+        function closeCustomerModal() {
+            document.getElementById('customerModal').classList.add('hidden');
+        }
+
+        function saveCustomer(e) {
+            e.preventDefault();
+            const id = document.getElementById('customerId').value;
+            const name = document.getElementById('custName').value;
+            const company = document.getElementById('custCompany').value;
+            const phone = document.getElementById('custPhone').value;
+            const udhar = parseFloat(document.getElementById('custUdhar').value) || 0;
+
+            if (id) {
+                const idx = customers.findIndex(c => c.id === id);
+                if (idx !== -1) {
+                    customers[idx] = { id, name, company, phone, udhar };
+                }
+            } else {
+                const newId = 'c_' + Date.now();
+                customers.push({ id: newId, name, company, phone, udhar });
+            }
+
+            saveCustomersToStorage();
+            closeCustomerModal();
+            refreshAllViews();
+        }
+
+        function deleteCustomer(id) {
+            if (confirm("Are you sure you want to delete this customer record?")) {
+                customers = customers.filter(c => c.id !== id);
+                saveCustomersToStorage();
+                refreshAllViews();
+            }
+        }
+
+        // --- TRANSACTION MANAGEMENT ---
+        function renderTransactions() {
+            const tbody = document.getElementById('transactionTableBody');
+            tbody.innerHTML = '';
+
+            const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (sorted.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-400">No transactions recorded yet.</td></tr>`;
+                return;
+            }
+
+            sorted.forEach(t => {
+                const cust = customers.find(c => c.id === t.customerId);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50 dark:hover:bg-gray-700/30';
+                tr.innerHTML = `
+                    <td class="p-4 text-xs">${t.date}</td>
+                    <td class="p-4">
+                        <span class="px-2 py-1 text-xs rounded-full font-semibold ${t.type === 'Income' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'}">
+                            ${t.type}
+                        </span>
+                    </td>
+                    <td class="p-4 font-medium">${t.desc}</td>
+                    <td class="p-4 text-gray-500 dark:text-gray-400">${cust ? cust.name : '-'}</td>
+                    <td class="p-4 text-right font-bold ${t.type === 'Income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">
+                        ${t.type === 'Income' ? '+' : '-'}$${Number(t.amount).toLocaleString()}
+                    </td>
+                    <td class="p-4 text-center">
+                        <button onclick="deleteTransaction('${t.id}')" class="text-red-600 hover:text-red-800 p-1" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function populateCustomerDropdown() {
+            const select = document.getElementById('txCustomer');
+            select.innerHTML = '<option value="">-- None / General Transaction --</option>';
+            customers.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.innerText = `${c.name} (Current Udhar: $${c.udhar})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function openTxModal(type) {
+            document.getElementById('txForm').reset();
+            document.getElementById('txType').value = type;
+            document.getElementById('txModalTitle').innerText = `Record New ${type}`;
+            document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+
+            const btn = document.getElementById('txSubmitBtn');
+            if (type === 'Income') {
+                btn.className = "px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium";
+            } else {
+                btn.className = "px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium";
+            }
+
+            document.getElementById('txModal').classList.remove('hidden');
+        }
+
+        function closeTxModal() {
+            document.getElementById('txModal').classList.add('hidden');
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const type = document.getElementById('txType').value;
+            const amount = parseFloat(document.getElementById('txAmount').value) || 0;
+            const desc = document.getElementById('txDesc').value;
+            const customerId = document.getElementById('txCustomer').value;
+            const date = document.getElementById('txDate').value;
+
+            const newTx = { id: 't_' + Date.now(), type, amount, desc, customerId, date };
+            transactions.push(newTx);
+
+            // Automatically adjust customer Udhar balance if linked
+            if (customerId) {
+                const cust = customers.find(c => c.id === customerId);
+                if (cust) {
+                    if (type === 'Income') {
+                        // Receiving cash reduces Udhar
+                        cust.udhar = Math.max(0, cust.udhar - amount);
+                    } else if (type === 'Expense') {
+                        // Business expense for a specific customer increases Udhar balance
+                        cust.udhar += amount;
+                    }
+                    saveCustomersToStorage();
+                }
+            }
+
+            saveTransactionsToStorage();
+            closeTxModal();
+            refreshAllViews();
+        }
+
+        function deleteTransaction(id) {
+            if (confirm("Are you sure you want to delete this transaction record?")) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveTransactionsToStorage();
+                refreshAllViews();
+            }
+        }
+
+        // --- CHARTS GENERATION ---
+        function renderCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#475569';
+
+            // 1. Financial Chart (Income vs Expense vs Profit)
+            const incomeTotal = transactions.filter(t => t.type === 'Income').reduce((s, t) => s + Number(t.amount), 0);
+            const expenseTotal = transactions.filter(t => t.type === 'Expense').reduce((s, t) => s + Number(t.amount), 0);
+            const profitTotal = incomeTotal - expenseTotal;
+
+            const ctx1 = document.getElementById('financialChart').getContext('2d');
+            if (financialChartInstance) financialChartInstance.destroy();
+
+            financialChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['Total Income', 'Total Expenses', 'Net Profit'],
+                    datasets: [{
+                        label: 'Amount ($)',
+                        data: [incomeTotal, expenseTotal, profitTotal],
+                        backgroundColor: ['#10b981', '#ef4444', '#3b82f6'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: textColor } },
+                        y: { ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            // 2. Top Udhar Accounts Chart
+            const topUdhar = [...customers].sort((a, b) => b.udhar - a.udhar).slice(0, 5);
+            const ctx2 = document.getElementById('udharChart').getContext('2d');
+            if (udharChartInstance) udharChartInstance.destroy();
+
+            udharChartInstance = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: topUdhar.map(c => c.name),
+                    datasets: [{
+                        data: topUdhar.map(c => c.udhar),
+                        backgroundColor: ['#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: textColor } }
+                    }
+                }
+            });
+        }
+
+        // --- REPORTS & EXPORTS ---
+        function generateReport() {
+            const tf = document.getElementById('reportTimeframe').value;
+            const now = new Date();
+            let filtered = [];
+
+            if (tf === 'today') {
+                const todayStr = now.toISOString().split('T')[0];
+                filtered = transactions.filter(t => t.date === todayStr);
+            } else if (tf === 'week') {
+                const oneWeekAgo = new Date();
+                oneWeekAgo.setDate(now.getDate() - 7);
+                filtered = transactions.filter(t => new Date(t.date) >= oneWeekAgo);
+            } else if (tf === 'month') {
+                const currentMonth = now.getMonth();
+                const currentYear = now.getFullYear();
+                filtered = transactions.filter(t => {
+                    const d = new Date(t.date);
+                    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+                });
+            } else {
+                filtered = [...transactions];
+            }
+
+            const inc = filtered.filter(t => t.type === 'Income').reduce((s, t) => s + Number(t.amount), 0);
+            const exp = filtered.filter(t => t.type === 'Expense').reduce((s, t) => s + Number(t.amount), 0);
+            const net = inc - exp;
+
+            document.getElementById('reportIncome').innerText = `$${inc.toLocaleString()}`;
+            document.getElementById('reportExpense').innerText = `$${exp.toLocaleString()}`;
+            document.getElementById('reportNetProfit').innerText = `$${net.toLocaleString()}`;
+            document.getElementById('reportGeneratedDate').innerText = `Generated: ${now.toLocaleDateString()}`;
+
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+            filtered.forEach(t => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-2">${t.date}</td>
+                    <td class="p-2 font-semibold">${t.type}</td>
+                    <td class="p-2">${t.desc}</td>
+                    <td class="p-2 text-right font-bold">${t.type === 'Income' ? '+' : '-'}$${Number(t.amount).toLocaleString()}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function exportToExcel() {
+            const reportData = transactions.map(t => ({
+                Date: t.date,
+                Type: t.type,
+                Description: t.desc,
+                Amount: t.amount
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(reportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Financial_Report");
+            XLSX.writeFile(wb, "Steel_Link_Traders_Report.xlsx");
+        }
+
+        function exportToPDF() {
+            const element = document.getElementById('reportContainer');
+            const opt = {
+                margin:       0.5,
+                filename:     'Steel_Link_Traders_Report.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            initData();
+        };
+    </script>
+</body>
+</html>
